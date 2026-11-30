@@ -7390,14 +7390,23 @@ if (p.action === "cancelOperGudang") {
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
                             <div class="relative flex-1 max-w-sm">
                                 <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
-                                <input id="modal-stok-fifo-search" type="text" oninput="renderModalDetailStokGudangTable()" placeholder="Cari nopol kendaraan, BIN, no lot, tanggal..." class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary focus:bg-white dark:focus:bg-slate-800">
+                                <input id="modal-stok-fifo-search" type="text" oninput="renderModalDetailStokGudangTable()" placeholder="Cari nopol, BIN, status mutu, no lot, tanggal..." class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-brand-primary focus:bg-white dark:focus:bg-slate-800">
                             </div>
-                            <select id="modal-stok-fifo-bin" onchange="renderModalDetailStokGudangTable()" aria-label="Filter Lokasi BIN" class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-primary cursor-pointer min-w-[160px]">
+                            <select id="modal-stok-fifo-bin" onchange="renderModalDetailStokGudangTable()" aria-label="Filter Lokasi BIN" class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-primary cursor-pointer min-w-[155px]">
                                 <option value="ALL">Semua Lokasi BIN</option>
                             </select>
+                            <select id="modal-stok-fifo-mutu" onchange="renderModalDetailStokGudangTable()" aria-label="Filter Status Mutu" class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-primary cursor-pointer min-w-[155px]">
+                                <option value="ALL">Semua Status Mutu</option>
+                            </select>
                         </div>
-                        <div id="modal-stok-fifo-count-info" class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
-                            0 kedatangan
+                        <div class="flex items-center gap-3 shrink-0">
+                            <button id="btn-modal-stok-fifo-toggle-all" type="button" onclick="toggleAllModalStokFifoRows()" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+                                <i class="ph ph-rows text-xs"></i>
+                                <span>Buka Semua Palet</span>
+                            </button>
+                            <div id="modal-stok-fifo-count-info" class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
+                                0 kedatangan
+                            </div>
                         </div>
                     </div>
 
@@ -7410,16 +7419,17 @@ if (p.action === "cancelOperGudang") {
                                     <th class="py-3 px-3 whitespace-nowrap">Tanggal Kedatangan</th>
                                     <th class="py-3 px-3">Nopol Kendaraan</th>
                                     <th class="py-3 px-3">Lokasi BIN</th>
+                                    <th class="py-3 px-3 whitespace-nowrap">Status Mutu</th>
                                     <th class="py-3 px-3 text-right whitespace-nowrap">Qty (Kg)</th>
                                     <th class="py-3 pl-3 pr-5 text-right whitespace-nowrap">Qty (Karung)</th>
                                 </tr>
                             </thead>
                             <tbody id="modal-stok-fifo-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
-                                <tr><td colspan="6" class="py-10 text-center text-slate-400">Memuat rincian...</td></tr>
+                                <tr><td colspan="7" class="py-10 text-center text-slate-400">Memuat rincian...</td></tr>
                             </tbody>
                             <tfoot class="sticky bottom-0 z-10 bg-slate-50 dark:bg-slate-800/95 border-t-2 border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                                 <tr>
-                                    <td colspan="4" class="py-3.5 pl-5 pr-3" id="modal-stok-fifo-tfoot-label">Total Ditampilkan</td>
+                                    <td colspan="5" class="py-3.5 pl-5 pr-3" id="modal-stok-fifo-tfoot-label">Total Ditampilkan</td>
                                     <td class="py-3.5 px-3 text-right font-mono tabular-nums" id="modal-stok-fifo-tfoot-kg">0,00</td>
                                     <td class="py-3.5 pl-3 pr-5 text-right font-mono tabular-nums" id="modal-stok-fifo-tfoot-karung">0</td>
                                 </tr>
@@ -10554,41 +10564,57 @@ function testReadData() {
                 '137': { masuk18: 0, keluar18: 0, masuk19: 0, keluar19: 0 }
             };
 
-            // 1. Akumulasi Penerimaan Kopi
-            mData.forEach(row => {
-                const gRaw = findValue(row, 'GUDANG');
-                const jRaw = findValue(row, 'JENIS_KOPI');
-                const idLot = findValue(row, 'ID_LOT');
-                const idLokasi = findValue(row, 'ID_LOKASI');
-                const netto = parseNilaiAngka(findValue(row, 'BERAT NETTO (Kg)') || findValue(row, 'BERAT_NETTO') || (row._raw && row._raw.length >= 14 ? row._raw[13] : "0"));
+            // Jika "Semua Periode (Akumulatif)", gunakan sumber stok aktif yang SAMA PERSIS dengan Stok Kopi Aktif per Gudang (FIFO)
+            // agar total per area gudang & total keseluruhan di atas dan bawah 100% sinkron tanpa duplikat atau saldo semu penyusutan
+            const useActiveFifoSync = (valTahun === 'all' && typeof buildStokAktifPerGudangData === 'function');
+            if (useActiveFifoSync) {
+                const activeBuilt = buildStokAktifPerGudangData();
+                (activeBuilt.warehouses || []).forEach(wh => {
+                    const gKey = normalizeGudangNama(wh.name, '', '');
+                    if (!stats[gKey]) return;
+                    (wh.jenisList || []).forEach(jItem => {
+                        const jKey = normalizeJenisKopiTipe(jItem.jenisKopi, '');
+                        if (jKey === '18') stats[gKey].masuk18 += (jItem.totalKg || 0);
+                        else if (jKey === '19') stats[gKey].masuk19 += (jItem.totalKg || 0);
+                    });
+                });
+            } else {
+                // 1. Akumulasi Penerimaan Kopi (filter periode tahun/bulan)
+                mData.forEach(row => {
+                    const gRaw = findValue(row, 'GUDANG');
+                    const jRaw = findValue(row, 'JENIS_KOPI');
+                    const idLot = findValue(row, 'ID_LOT');
+                    const idLokasi = findValue(row, 'ID_LOKASI');
+                    const netto = parseNilaiAngka(findValue(row, 'BERAT NETTO (Kg)') || findValue(row, 'BERAT_NETTO') || (row._raw && row._raw.length >= 14 ? row._raw[13] : "0"));
 
-                const gKey = normalizeGudangNama(gRaw, idLot, idLokasi);
-                const jKey = normalizeJenisKopiTipe(jRaw, idLot);
+                    const gKey = normalizeGudangNama(gRaw, idLot, idLokasi);
+                    const jKey = normalizeJenisKopiTipe(jRaw, idLot);
 
-                if (stats[gKey]) {
-                    if (jKey === '18') stats[gKey].masuk18 += netto;
-                    else if (jKey === '19') stats[gKey].masuk19 += netto;
-                }
-            });
+                    if (stats[gKey]) {
+                        if (jKey === '18') stats[gKey].masuk18 += netto;
+                        else if (jKey === '19') stats[gKey].masuk19 += netto;
+                    }
+                });
 
-            // 2. Akumulasi Pengeluaran Kopi
-            kData.forEach(row => {
-                const idLot = String(findValue(row, 'ID_LOT') || '').trim();
-                const lotInfo = lotMasukMap[idLot] || {};
+                // 2. Akumulasi Pengeluaran Kopi (filter periode tahun/bulan)
+                kData.forEach(row => {
+                    const idLot = String(findValue(row, 'ID_LOT') || '').trim();
+                    const lotInfo = lotMasukMap[idLot] || {};
 
-                const gRaw = findValue(row, 'GUDANG') || lotInfo.gudang;
-                const jRaw = findValue(row, 'JENIS_KOPI') || lotInfo.jenisKopi;
-                const idLokasi = findValue(row, 'ID_LOKASI') || lotInfo.idLokasi;
-                const kgKeluar = parseNilaiAngka(findValue(row, 'KG_KELUAR') || findValue(row, 'KG KELUAR'));
+                    const gRaw = findValue(row, 'GUDANG') || lotInfo.gudang;
+                    const jRaw = findValue(row, 'JENIS_KOPI') || lotInfo.jenisKopi;
+                    const idLokasi = findValue(row, 'ID_LOKASI') || lotInfo.idLokasi;
+                    const kgKeluar = parseNilaiAngka(findValue(row, 'KG_KELUAR') || findValue(row, 'KG KELUAR'));
 
-                const gKey = normalizeGudangNama(gRaw, idLot, idLokasi);
-                const jKey = normalizeJenisKopiTipe(jRaw, idLot);
+                    const gKey = normalizeGudangNama(gRaw, idLot, idLokasi);
+                    const jKey = normalizeJenisKopiTipe(jRaw, idLot);
 
-                if (stats[gKey]) {
-                    if (jKey === '18') stats[gKey].keluar18 += kgKeluar;
-                    else if (jKey === '19') stats[gKey].keluar19 += kgKeluar;
-                }
-            });
+                    if (stats[gKey]) {
+                        if (jKey === '18') stats[gKey].keluar18 += kgKeluar;
+                        else if (jKey === '19') stats[gKey].keluar19 += kgKeluar;
+                    }
+                });
+            }
 
             const rowsConfig = [
                 { key: 'SJA 3', label: 'SJA 3' },
@@ -10687,7 +10713,8 @@ function testReadData() {
             selectedGudang: 'ALL',
             warehouses: [],
             warehouseMap: {},
-            activeModalKey: null // { gudang, jenisKopi }
+            activeModalKey: null, // { gudang, jenisKopi }
+            expandedArrivalKeys: new Set()
         };
 
         function escapeHtmlStokFifo(str) {
@@ -10858,9 +10885,13 @@ function testReadData() {
                 const nopolRaw = String(findValue(row, 'NO_POL') || '').trim().toUpperCase();
                 const nopolDisplay = nopolRaw || 'Tanpa Nopol';
                 const noLot = String(findValue(row, 'NO_LOT') || '').trim().toUpperCase();
+                const noPaletRaw = String(findValue(row, 'NO_PALET') || '').trim();
+                const noPaletDisplay = noPaletRaw || (idLotRaw.includes('-') ? idLotRaw.split('-').slice(-1)[0].trim() : '-');
                 const binDisplay = (fifoInfo && fifoInfo.bin && fifoInfo.bin !== '-')
                     ? fifoInfo.bin
                     : (idLokasiRaw && idLokasiRaw !== '-' ? idLokasiRaw : '-');
+                const statusMutuRaw = String(findValue(row, 'STATUS_MUTU') || '').trim().toUpperCase();
+                const statusMutuDisplay = statusMutuRaw && statusMutuRaw !== '-' ? statusMutuRaw : '-';
 
                 if (!warehouseMap[gudangName]) {
                     warehouseMap[gudangName] = {
@@ -10902,6 +10933,8 @@ function testReadData() {
                 if (nopolRaw) jObj.searchTokens.add(nopolRaw.toLowerCase());
                 if (binDisplay && binDisplay !== '-') jObj.searchTokens.add(binDisplay.toLowerCase());
                 if (noLot) jObj.searchTokens.add(noLot.toLowerCase());
+                if (noPaletDisplay && noPaletDisplay !== '-') jObj.searchTokens.add(noPaletDisplay.toLowerCase());
+                if (statusMutuDisplay && statusMutuDisplay !== '-') jObj.searchTokens.add(statusMutuDisplay.toLowerCase());
 
                 // Grup rincian per kedatangan / per-nopol kendaraan
                 const nopolKey = nopolRaw ? nopolRaw.replace(/\s+/g, '') : `TANPANOPOL_${noLot || idLotNorm || idx}`;
@@ -10917,7 +10950,9 @@ function testReadData() {
                         totalKarung: 0,
                         paletCount: 0,
                         binCounts: {},
-                        noLots: new Set()
+                        mutuCounts: {},
+                        noLots: new Set(),
+                        pallets: []
                     };
                 }
                 const arr = jObj.arrivalsMap[arrivalKey];
@@ -10925,7 +10960,17 @@ function testReadData() {
                 arr.totalKarung += karungMasuk;
                 arr.paletCount += 1;
                 arr.binCounts[binDisplay] = (arr.binCounts[binDisplay] || 0) + 1;
+                arr.mutuCounts[statusMutuDisplay] = (arr.mutuCounts[statusMutuDisplay] || 0) + 1;
                 if (noLot) arr.noLots.add(noLot);
+                arr.pallets.push({
+                    idLot: idLotRaw || '-',
+                    noPalet: noPaletDisplay,
+                    noLot: noLot || '-',
+                    bin: binDisplay,
+                    statusMutu: statusMutuDisplay,
+                    kg: nettoKg,
+                    karung: karungMasuk
+                });
             });
 
             // 4. Urutkan gudang (SJA 3, G. Krian, G. 137 diutamakan, lalu gudang lain jika ada)
@@ -10955,7 +11000,16 @@ function testReadData() {
                         const binLabel = binEntries.length <= 1
                             ? (binEntries[0] ? binEntries[0][0] : '-')
                             : binEntries.map(([b, cnt]) => `${b} (${cnt}p)`).join(', ');
+                        const mutuEntries = Object.entries(a.mutuCounts).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'id', { numeric: true }));
+                        const mutuList = mutuEntries.map(([m]) => m);
+                        const mutuLabel = mutuEntries.length <= 1
+                            ? (mutuEntries[0] ? mutuEntries[0][0] : '-')
+                            : mutuEntries.map(([m, cnt]) => `${m} (${cnt}p)`).join(', ');
+                        const sortedPallets = (a.pallets || []).slice().sort((p1, p2) =>
+                            String(p1.noPalet || '').localeCompare(String(p2.noPalet || ''), 'id', { numeric: true })
+                        );
                         return {
+                            key: a.key,
                             dateYmd: a.dateYmd,
                             dateTs: a.dateTs,
                             dateDisplay: a.dateDisplay,
@@ -10965,7 +11019,10 @@ function testReadData() {
                             paletCount: a.paletCount,
                             binList: binList,
                             binLabel: binLabel,
-                            noLots: Array.from(a.noLots).sort()
+                            mutuList: mutuList,
+                            mutuLabel: mutuLabel,
+                            noLots: Array.from(a.noLots).sort(),
+                            pallets: sortedPallets
                         };
                     }).sort((a, b) => {
                         // FIFO: tanggal kedatangan paling lama di atas
@@ -11189,6 +11246,9 @@ function testReadData() {
             if (!jenisItem) return;
 
             dashStokFifoState.activeModalKey = { gudang: gudangName, jenisKopi: jenisKopi };
+            if (!preserveFilters) {
+                dashStokFifoState.expandedArrivalKeys = new Set();
+            }
 
             const modal = document.getElementById('modal-detail-stok-gudang-fifo');
             if (!modal) return;
@@ -11204,11 +11264,12 @@ function testReadData() {
             const kpiAge = document.getElementById('modal-stok-fifo-kpi-age');
             const searchEl = document.getElementById('modal-stok-fifo-search');
             const binSelect = document.getElementById('modal-stok-fifo-bin');
+            const mutuSelect = document.getElementById('modal-stok-fifo-mutu');
 
             if (titleEl) titleEl.textContent = `Rincian Stok Kopi ${jenisItem.jenisKopi}`;
             if (gudangEl) gudangEl.textContent = `· ${wh.name}`;
             if (subtitleEl) {
-                subtitleEl.textContent = `${jenisItem.arrivalCount} kedatangan / nopol · ${formatKarungId(jenisItem.totalPalet)} palet aktif · Urutan FIFO (tanggal kedatangan paling lama di atas)`;
+                subtitleEl.textContent = `${jenisItem.arrivalCount} kedatangan / nopol · ${formatKarungId(jenisItem.totalPalet)} palet aktif · Klik baris untuk lihat detail qty per palet`;
             }
             if (kpiKg) kpiKg.textContent = formatAngkaId(jenisItem.totalKg);
             if (kpiKarung) kpiKarung.textContent = formatKarungId(jenisItem.totalKarung);
@@ -11228,6 +11289,17 @@ function testReadData() {
                 binSelect.value = (preserveFilters && sortedBins.includes(prevBin)) ? prevBin : 'ALL';
             }
 
+            // Isi opsi filter Status Mutu dari semua kedatangan jenis kopi ini
+            if (mutuSelect) {
+                const prevMutu = preserveFilters ? mutuSelect.value : 'ALL';
+                const uniqueMutu = new Set();
+                jenisItem.arrivals.forEach(a => (a.mutuList || []).forEach(m => { if (m) uniqueMutu.add(m); }));
+                const sortedMutu = Array.from(uniqueMutu).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+                mutuSelect.innerHTML = `<option value="ALL">Semua Status Mutu (${sortedMutu.length})</option>` +
+                    sortedMutu.map(m => `<option value="${escapeHtmlStokFifo(m)}">${escapeHtmlStokFifo(m)}</option>`).join('');
+                mutuSelect.value = (preserveFilters && sortedMutu.includes(prevMutu)) ? prevMutu : 'ALL';
+            }
+
             if (searchEl && !preserveFilters) {
                 searchEl.value = '';
             }
@@ -11239,6 +11311,47 @@ function testReadData() {
             document.body.classList.add('overflow-hidden');
         }
 
+        function toggleModalStokFifoArrivalRow(arrivalKey) {
+            if (!arrivalKey) return;
+            if (!dashStokFifoState.expandedArrivalKeys) {
+                dashStokFifoState.expandedArrivalKeys = new Set();
+            }
+            if (dashStokFifoState.expandedArrivalKeys.has(arrivalKey)) {
+                dashStokFifoState.expandedArrivalKeys.delete(arrivalKey);
+            } else {
+                dashStokFifoState.expandedArrivalKeys.add(arrivalKey);
+            }
+            renderModalDetailStokGudangTable();
+        }
+
+        function toggleAllModalStokFifoRows() {
+            const key = dashStokFifoState.activeModalKey;
+            if (!key) return;
+            const wh = dashStokFifoState.warehouseMap[key.gudang];
+            const jenisItem = wh ? wh.jenisList.find(j => j.jenisKopi === key.jenisKopi) : null;
+            if (!jenisItem) return;
+
+            if (!dashStokFifoState.expandedArrivalKeys) {
+                dashStokFifoState.expandedArrivalKeys = new Set();
+            }
+            const allKeys = jenisItem.arrivals.map(a => a.key);
+            const allExpanded = allKeys.length > 0 && allKeys.every(k => dashStokFifoState.expandedArrivalKeys.has(k));
+            if (allExpanded) {
+                dashStokFifoState.expandedArrivalKeys.clear();
+            } else {
+                allKeys.forEach(k => dashStokFifoState.expandedArrivalKeys.add(k));
+            }
+            renderModalDetailStokGudangTable();
+        }
+
+        function getStatusMutuTextClassFifo(label) {
+            const up = String(label || '').toUpperCase();
+            if (up.includes('REJECT')) return 'text-rose-700 dark:text-rose-400 font-semibold';
+            if (up.includes('HOLD') || up.includes('50%') || up.includes('70%') || up.includes('30%')) return 'text-amber-700 dark:text-amber-400 font-semibold';
+            if (up === 'PASS' || up === '100%' || up.startsWith('PASS ') || up.startsWith('100% ')) return 'text-emerald-700 dark:text-emerald-400 font-semibold';
+            return 'text-slate-600 dark:text-slate-300 font-medium';
+        }
+
         function renderModalDetailStokGudangTable() {
             const key = dashStokFifoState.activeModalKey;
             if (!key) return;
@@ -11248,21 +11361,26 @@ function testReadData() {
 
             const tbody = document.getElementById('modal-stok-fifo-tbody');
             const countInfo = document.getElementById('modal-stok-fifo-count-info');
+            const toggleAllBtn = document.getElementById('btn-modal-stok-fifo-toggle-all');
             const tfootLabel = document.getElementById('modal-stok-fifo-tfoot-label');
             const tfootKg = document.getElementById('modal-stok-fifo-tfoot-kg');
             const tfootKarung = document.getElementById('modal-stok-fifo-tfoot-karung');
             const searchEl = document.getElementById('modal-stok-fifo-search');
             const binSelect = document.getElementById('modal-stok-fifo-bin');
+            const mutuSelect = document.getElementById('modal-stok-fifo-mutu');
 
             const q = String(searchEl ? searchEl.value : '').trim().toLowerCase();
             const binFilter = binSelect ? binSelect.value : 'ALL';
+            const mutuFilter = mutuSelect ? mutuSelect.value : 'ALL';
 
             // Arrivals sudah diurutkan FIFO ascending; pertahankan nomor urut FIFO asli (1..N)
             const indexed = jenisItem.arrivals.map((arr, idx) => ({ ...arr, fifoRank: idx + 1 }));
             const filtered = indexed.filter(a => {
                 if (binFilter !== 'ALL' && !a.binList.includes(binFilter)) return false;
+                if (mutuFilter !== 'ALL' && !(a.mutuList || []).includes(mutuFilter)) return false;
                 if (!q) return true;
-                const hay = `${a.dateDisplay} ${a.dateYmd} ${a.nopol} ${a.binLabel} ${a.noLots.join(' ')}`.toLowerCase();
+                const paletText = (a.pallets || []).map(p => `${p.noPalet} ${p.idLot}`).join(' ');
+                const hay = `${a.dateDisplay} ${a.dateYmd} ${a.nopol} ${a.binLabel} ${a.mutuLabel || ''} ${a.noLots.join(' ')} ${paletText}`.toLowerCase();
                 return hay.includes(q);
             });
 
@@ -11272,10 +11390,18 @@ function testReadData() {
                     : `Menampilkan ${filtered.length} dari ${indexed.length} kedatangan`;
             }
 
+            if (toggleAllBtn) {
+                const expandedSet = dashStokFifoState.expandedArrivalKeys || new Set();
+                const allShownExpanded = filtered.length > 0 && filtered.every(a => expandedSet.has(a.key));
+                toggleAllBtn.innerHTML = allShownExpanded
+                    ? `<i class="ph ph-arrows-in-line-vertical text-xs"></i><span>Tutup Semua Palet</span>`
+                    : `<i class="ph ph-rows text-xs"></i><span>Buka Semua Palet</span>`;
+            }
+
             if (!tbody) return;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-sm text-slate-400 dark:text-slate-500">Tidak ada rincian kedatangan yang sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-sm text-slate-400 dark:text-slate-500">Tidak ada rincian kedatangan yang sesuai filter.</td></tr>`;
                 if (tfootLabel) tfootLabel.textContent = 'Total Ditampilkan (0 kedatangan · 0 palet)';
                 if (tfootKg) tfootKg.textContent = '0,00';
                 if (tfootKarung) tfootKarung.textContent = '0';
@@ -11285,6 +11411,7 @@ function testReadData() {
             let sumKg = 0;
             let sumKarung = 0;
             let sumPalet = 0;
+            const expandedSet = dashStokFifoState.expandedArrivalKeys || new Set();
 
             tbody.innerHTML = filtered.map(a => {
                 sumKg += a.totalKg;
@@ -11292,19 +11419,85 @@ function testReadData() {
                 sumPalet += a.paletCount;
 
                 const isTopFifo = a.fifoRank === 1;
+                const isExpanded = expandedSet.has(a.key);
                 const rankCls = isTopFifo
                     ? 'text-emerald-700 dark:text-emerald-400 font-bold'
                     : 'text-slate-500 dark:text-slate-400 font-medium';
-                const rowBg = isTopFifo ? 'bg-emerald-50/40 dark:bg-emerald-950/20' : '';
+                const rowBg = isExpanded
+                    ? 'bg-amber-50/50 dark:bg-slate-800/70'
+                    : (isTopFifo ? 'bg-emerald-50/40 dark:bg-emerald-950/20' : '');
                 const lotPreview = a.noLots.length > 0
                     ? (a.noLots.length <= 2 ? a.noLots.join(', ') : `${a.noLots.slice(0, 2).join(', ')} +${a.noLots.length - 2} lot`)
                     : '';
                 const subLine = lotPreview ? `${lotPreview} · ${a.paletCount} palet` : `${a.paletCount} palet`;
+                const mutuText = a.mutuLabel || '-';
+                const mutuCls = getStatusMutuTextClassFifo(mutuText);
+                const safeArrKey = escapeHtmlStokFifo(a.key).replace(/'/g, "\\'");
+
+                let detailSubRow = '';
+                if (isExpanded && Array.isArray(a.pallets) && a.pallets.length > 0) {
+                    const palRowsHtml = a.pallets.map((p, pIdx) => {
+                        const pMutuCls = getStatusMutuTextClassFifo(p.statusMutu);
+                        return `
+                            <tr class="hover:bg-white dark:hover:bg-slate-900/70 transition-colors">
+                                <td class="py-2 pl-4 pr-2 font-mono tabular-nums text-[11px] text-slate-400 dark:text-slate-500 w-10">${pIdx + 1}</td>
+                                <td class="py-2 px-2">
+                                    <div class="font-mono font-bold text-xs text-slate-900 dark:text-slate-100">${escapeHtmlStokFifo(p.noPalet)}</div>
+                                    <div class="font-mono text-[10px] text-slate-400 dark:text-slate-500">${escapeHtmlStokFifo(p.idLot)}</div>
+                                </td>
+                                <td class="py-2 px-2 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtmlStokFifo(p.noLot)}</td>
+                                <td class="py-2 px-2 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">${escapeHtmlStokFifo(p.bin)}</td>
+                                <td class="py-2 px-2 font-mono text-[11px] ${pMutuCls} whitespace-nowrap">${escapeHtmlStokFifo(p.statusMutu)}</td>
+                                <td class="py-2 px-2 text-right font-mono tabular-nums text-xs font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">${formatAngkaId(p.kg)}</td>
+                                <td class="py-2 pl-2 pr-4 text-right font-mono tabular-nums text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap">${formatKarungId(p.karung)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    detailSubRow = `
+                        <tr class="bg-slate-50/85 dark:bg-slate-950/60">
+                            <td colspan="7" class="px-5 py-3 border-t border-slate-200/70 dark:border-slate-800">
+                                <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 overflow-x-auto">
+                                    <div class="px-4 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                            Rincian Per Palet · ${escapeHtmlStokFifo(a.nopol)} (${escapeHtmlStokFifo(a.dateDisplay)})
+                                        </span>
+                                        <span class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                            ${a.pallets.length} palet · ${formatAngkaId(a.totalKg)} Kg · ${formatKarungId(a.totalKarung)} karung
+                                        </span>
+                                    </div>
+                                    <table class="w-full text-left border-collapse">
+                                        <thead class="border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                            <tr>
+                                                <th class="py-1.5 pl-4 pr-2 w-10">No</th>
+                                                <th class="py-1.5 px-2">No. Palet / ID Lot</th>
+                                                <th class="py-1.5 px-2 whitespace-nowrap">No. Lot</th>
+                                                <th class="py-1.5 px-2 whitespace-nowrap">Lokasi BIN</th>
+                                                <th class="py-1.5 px-2 whitespace-nowrap">Status Mutu</th>
+                                                <th class="py-1.5 px-2 text-right whitespace-nowrap">Qty (Kg)</th>
+                                                <th class="py-1.5 pl-2 pr-4 text-right whitespace-nowrap">Qty (Karung)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                            ${palRowsHtml}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
 
                 return `
-                    <tr class="${rowBg} hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
+                    <tr role="button" tabindex="0" aria-expanded="${isExpanded}"
+                        onclick="toggleModalStokFifoArrivalRow('${safeArrKey}')"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleModalStokFifoArrivalRow('${safeArrKey}');}"
+                        class="${rowBg} cursor-pointer hover:bg-amber-50/40 dark:hover:bg-slate-800/60 focus:outline-none transition-colors">
                         <td class="py-3 pl-5 pr-3 align-top font-mono tabular-nums text-xs ${rankCls} whitespace-nowrap">
-                            #${a.fifoRank}
+                            <span class="inline-flex items-center gap-1.5">
+                                <i class="ph ph-caret-right text-slate-400 dark:text-slate-500 transition-transform duration-150 ${isExpanded ? 'rotate-90 text-brand-primary' : ''}"></i>
+                                <span>#${a.fifoRank}</span>
+                            </span>
                         </td>
                         <td class="py-3 px-3 align-top whitespace-nowrap">
                             <div class="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">${escapeHtmlStokFifo(a.dateDisplay)}</div>
@@ -11317,6 +11510,9 @@ function testReadData() {
                         <td class="py-3 px-3 align-top font-mono text-xs text-slate-700 dark:text-slate-300">
                             ${escapeHtmlStokFifo(a.binLabel)}
                         </td>
+                        <td class="py-3 px-3 align-top font-mono text-xs ${mutuCls} whitespace-nowrap">
+                            ${escapeHtmlStokFifo(mutuText)}
+                        </td>
                         <td class="py-3 px-3 align-top text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                             ${formatAngkaId(a.totalKg)}
                         </td>
@@ -11324,6 +11520,7 @@ function testReadData() {
                             ${formatKarungId(a.totalKarung)}
                         </td>
                     </tr>
+                    ${detailSubRow}
                 `;
             }).join('');
 
@@ -11341,6 +11538,7 @@ function testReadData() {
             modal.classList.remove('flex');
             document.body.classList.remove('overflow-hidden');
             dashStokFifoState.activeModalKey = null;
+            dashStokFifoState.expandedArrivalKeys = new Set();
         }
 
         document.addEventListener('keydown', function(e) {
@@ -27233,6 +27431,88 @@ function testReadData() {
                                 noPalet: rawNoPalet,
                                 noPaletNorm: paletNormIn,
                                 noPol: noPol,
+                                karungMasuk: 0,
+                                maxRowKarungMasuk: 0,
+                                nettoKg: 0,
+                                entries: []
+                            });
+                        }
+                        const palObj = grp.palletsMap.get(idLotNorm);
+                        palObj.karungMasuk += karungMasuk;
+                        if (karungMasuk > palObj.maxRowKarungMasuk) palObj.maxRowKarungMasuk = karungMasuk;
+                        palObj.nettoKg += nettoKg;
+                        palObj.entries.push({ karungMasuk: karungMasuk, nettoKg: nettoKg });
+                    });
+                }
+
+                // Fallback CALC_STOK_AKTIF_FIFO khusus untuk No Lot yang baris penerimaannya hilang/tidak ada di INPUT_PENERIMAAN_KOPI
+                // (contoh: G0.SBXX.260827 yang tercatat di CALC_STOK_AKTIF_FIFO & INPUT_TRANSAKSI_KELUAR namun tidak ada di INPUT_PENERIMAAN_KOPI)
+                if (Array.isArray(dataFifoLengkap)) {
+                    const lotsInPenerimaan = new Set(noLotMasukMap.keys());
+                    dataFifoLengkap.forEach((r, fIdx) => {
+                        const fIdMasuk = String((r._raw && r._raw.length >= 1 && r._raw[0] !== '') ? r._raw[0] : (findValue(r, 'ID_MASUK') || findValue(r, 'ID_LOT') || '')).trim();
+                        const fNoPalet = String((r._raw && r._raw.length >= 9 && r._raw[8] !== '') ? r._raw[8] : (findValue(r, 'NO_PALET') || '')).trim();
+                        const fNoLotCol = canonicalizeBANoLot((r._raw && r._raw.length >= 8 && r._raw[7] !== '') ? r._raw[7] : (findValue(r, 'NO_LOT') || ''));
+                        const fExtracted = (fIdMasuk && fIdMasuk.includes('-')) ? extractNoLotFromIdLot(fIdMasuk, fNoPalet) : '';
+                        const fNoLot = (fExtracted && fExtracted !== '-' && fExtracted.toLowerCase() !== 'no lot') ? fExtracted : fNoLotCol;
+                        if (!fNoLot || fNoLot === '-') return;
+
+                        const noLotKey = normalizeBALotKey(fNoLot);
+                        if (lotsInPenerimaan.has(noLotKey)) return;
+
+                        const idLotVal = fIdMasuk || `${fNoLot}-FIFO${fIdx + 1}`;
+                        const idLotNorm = normalizeBALotKey(idLotVal);
+                        idLotToNoLotMap.set(idLotNorm, fNoLot);
+
+                        const kgMasukRaw = (r._raw && r._raw.length >= 11 && r._raw[10] !== '' && r._raw[10] !== undefined) ? r._raw[10] : (findValue(r, 'KG_MASUK') || findValue(r, 'BERAT NETTO (Kg)') || 0);
+                        const sakMasukRaw = (r._raw && r._raw.length >= 10 && r._raw[9] !== '' && r._raw[9] !== undefined) ? r._raw[9] : (findValue(r, 'KARUNG_MASUK') || 0);
+                        const nettoKg = parseNilaiAngka(kgMasukRaw);
+                        const karungMasuk = parseNilaiAngka(sakMasukRaw);
+                        const gudang = String((r._raw && r._raw.length >= 3 && r._raw[2] !== '') ? r._raw[2] : (findValue(r, 'GUDANG') || '-')).trim();
+                        const jenisKopi = String((r._raw && r._raw.length >= 7 && r._raw[6] !== '') ? r._raw[6] : (findValue(r, 'JENIS_KOPI') || '')).trim();
+                        const tglMasukRaw = (r._raw && r._raw.length >= 2 && r._raw[1] !== '') ? r._raw[1] : findValue(r, 'TANGGAL_MASUK');
+                        const tglMasukFormatted = formatSheetDate(tglMasukRaw) || String(tglMasukRaw || '').trim();
+                        const parsedIn = parseFlexibleDate(tglMasukFormatted || tglMasukRaw);
+
+                        if (!noLotMasukMap.has(noLotKey)) {
+                            noLotMasukMap.set(noLotKey, {
+                                noLot: fNoLot,
+                                lotKey: noLotKey,
+                                jenisKopi: jenisKopi,
+                                gudang: gudang,
+                                supplierSet: new Set(),
+                                noPolSet: new Set(),
+                                datesInObjs: [],
+                                datesInRaws: [],
+                                totalKgMasuk: 0,
+                                totalSakMasuk: 0,
+                                kadarAirList: [],
+                                noPaletSet: new Set(),
+                                palletsMap: new Map()
+                            });
+                        }
+                        const grp = noLotMasukMap.get(noLotKey);
+                        const existingPal = grp.palletsMap.get(idLotNorm);
+                        if (existingPal && fIdMasuk && Array.isArray(existingPal.entries) && existingPal.entries.some(e => e.karungMasuk === karungMasuk && Math.abs(e.nettoKg - nettoKg) < 0.001)) {
+                            return;
+                        }
+
+                        grp.totalKgMasuk += nettoKg;
+                        grp.totalSakMasuk += karungMasuk;
+                        if (jenisKopi && jenisKopi !== '-' && !grp.jenisKopi) grp.jenisKopi = jenisKopi;
+                        if (gudang && gudang !== '-' && (!grp.gudang || grp.gudang === '-')) grp.gudang = gudang;
+                        if (parsedIn && parsedIn.dateObj) grp.datesInObjs.push(parsedIn.dateObj);
+                        if (tglMasukFormatted && tglMasukFormatted !== '-') grp.datesInRaws.push(tglMasukFormatted);
+                        const paletNormIn = normalizeBALotKey(fNoPalet || (fIdMasuk.includes('-') ? fIdMasuk.split('-').slice(-1)[0] : ''));
+                        if (paletNormIn) grp.noPaletSet.add(paletNormIn);
+
+                        if (!grp.palletsMap.has(idLotNorm)) {
+                            grp.palletsMap.set(idLotNorm, {
+                                idLot: idLotVal,
+                                idLotNorm: idLotNorm,
+                                noPalet: fNoPalet,
+                                noPaletNorm: paletNormIn,
+                                noPol: '',
                                 karungMasuk: 0,
                                 maxRowKarungMasuk: 0,
                                 nettoKg: 0,
